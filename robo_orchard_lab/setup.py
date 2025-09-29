@@ -144,7 +144,7 @@ if __name__ == "__main__":
     install_requires = [
         "pydantic",
         "torch==2.4.1",
-        "torchvision==0.19.0",
+        "torchvision==0.19.1",
         "numpy<2",  # dependencies may not be compatible with numpy 2.x
         "accelerate",
         "tqdm",

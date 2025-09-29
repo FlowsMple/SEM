@@ -370,7 +370,7 @@ class StatsMonitor(PipelineHooks):
             epoch_duration = time.time() - self._epoch_start_time
             elapsed_epochs = args.epoch_id - self._last_epoch_id + 1
             avg_epoch_time = epoch_duration / elapsed_epochs
-            elapsed_steps = args.global_step_id - self._epoch_start_step_id
+            elapsed_steps = args.global_step_id - self._epoch_start_step_id + 1
             avg_step_time = epoch_duration / elapsed_steps
 
             if elapsed_steps > 0:

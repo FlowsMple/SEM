@@ -253,38 +253,42 @@ class DualArmKinematics:
     ):
         super().__init__()
         self.urdf = urdf
-        self.chain = pk.build_chain_from_urdf(open(urdf, "rb").read())
+        self.left_chain = pk.build_chain_from_urdf(open(urdf, "rb").read())
+        self.right_chain = pk.build_chain_from_urdf(open(urdf, "rb").read())
         if left_arm_joint_id is None:
-            left_arm_joint_id = [10, 11, 12, 13, 14, 15]
+            left_arm_joint_id = [0,1,2,3,4,5,6]
+        
         if right_arm_joint_id is None:
-            right_arm_joint_id = [18, 19, 20, 21, 22, 23]
+            right_arm_joint_id = [0,1,2,3,4,5,6]
         if left_arm_link_keys is None:
             left_arm_link_keys = [
-                "fl_link1",
-                "fl_link2",
-                "fl_link3",
-                "fl_link4",
-                "fl_link5",
-                "fl_link6",
+                'panda_link1',
+                'panda_link2',
+                'panda_link3',
+                'panda_link4',
+                'panda_link5',
+                'panda_link6',
+                'panda_link7'
             ]
         if right_arm_link_keys is None:
             right_arm_link_keys = [
-                "fr_link1",
-                "fr_link2",
-                "fr_link3",
-                "fr_link4",
-                "fr_link5",
-                "fr_link6",
+                'panda_link1',
+                'panda_link2',
+                'panda_link3',
+                'panda_link4',
+                'panda_link5',
+                'panda_link6',
+                'panda_link7'
             ]
         if left_finger_keys is None:
             left_finger_keys = [
-                "fl_link7",
-                "fl_link8",
+                "panda_leftfinger",
+                "panda_rightfinger",
             ]
         if right_finger_keys is None:
             right_finger_keys = [
-                "fr_link7",
-                "fr_link8",
+                "panda_leftfinger",
+                "panda_rightfinger",
             ]
 
         self.left_arm_joint_id = left_arm_joint_id
@@ -294,10 +298,12 @@ class DualArmKinematics:
         self.left_finger_keys = left_finger_keys
         self.right_finger_keys = right_finger_keys
 
-        self.keys = (
+        self.left_keys = (
             self.left_arm_link_keys
             + self.left_finger_keys
-            + self.right_arm_link_keys
+        )
+        self.right_keys = (
+            self.right_arm_link_keys
             + self.right_finger_keys
         )
 
@@ -339,31 +345,45 @@ class DualArmKinematics:
         joint_state = joint_state.to(torch.float32)
 
         if (
-            self.chain.device != joint_state.device
-            or self.chain.dtype != joint_state.dtype
+            self.left_chain.device != joint_state.device
+            or self.left_chain.dtype != joint_state.dtype
         ):
-            self.chain = self.chain.to(
+            self.left_chain = self.left_chain.to(
                 device=joint_state.device,
                 dtype=joint_state.dtype,
             )
-
-        all_joint_state = torch.zeros(
-            [*input_shape[:-1], len(self.chain.get_joints())]
+        if (
+            self.right_chain.device != joint_state.device
+            or self.right_chain.dtype != joint_state.dtype
+        ):
+            self.right_chain = self.right_chain.to(
+                device=joint_state.device,
+                dtype=joint_state.dtype,
+            )
+        # TODO
+        left_all_joint_state = torch.zeros(
+            [*input_shape[:-1], len(self.left_chain.get_joints())]
+        ).to(joint_state)
+        right_all_joint_state = torch.zeros(
+            [*input_shape[:-1], len(self.right_chain.get_joints())]
         ).to(joint_state)
         n_left_joint = len(self.left_arm_joint_id)
         n_right_joint = len(self.right_arm_joint_id)
-        all_joint_state[..., self.left_arm_joint_id] = joint_state[
+        left_all_joint_state[..., self.left_arm_joint_id] = joint_state[
             ..., :n_left_joint
         ]
-        all_joint_state[..., self.right_arm_joint_id] = joint_state[
+        right_all_joint_state[..., self.right_arm_joint_id] = joint_state[
             ..., n_left_joint + 1 : n_left_joint + n_right_joint + 1
         ]
-        all_joint_state = all_joint_state.flatten(end_dim=-2)
-        link_poses_dict = self.chain.forward_kinematics(all_joint_state)
-
+        left_all_joint_state = left_all_joint_state.flatten(end_dim=-2)
+        right_all_joint_state = right_all_joint_state.flatten(end_dim=-2)
+        left_link_poses_dict = self.left_chain.forward_kinematics(left_all_joint_state)
+        right_link_poses_dict = self.right_chain.forward_kinematics(right_all_joint_state)
         link_poses = []
-        for key in self.keys:
-            link_poses.append(link_poses_dict[key])
+        for key in self.left_keys:
+            link_poses.append(left_link_poses_dict[key])
+        for key in self.right_keys:
+            link_poses.append(right_link_poses_dict[key])
         link_poses = link_poses[0].stack(*link_poses[1:])
         link_poses = link_poses.get_matrix()  # [N * xxx, 4, 4]
 
@@ -377,7 +397,7 @@ class DualArmKinematics:
             ],
             dim=-1,
         )
-        robot_states = robot_states.reshape(len(self.keys), -1, 7)
+        robot_states = robot_states.reshape(len(self.left_keys) + len(self.right_keys), -1, 7)
 
         start = 0
         results = []

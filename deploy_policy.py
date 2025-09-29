@@ -48,7 +48,7 @@ class SEMPolicy:
 
         # update path when eval
         if not os.path.exists(self.cfg.config["urdf"]):
-            self.cfg.config["urdf"] = "assets/embodiments/aloha-agilex/urdf/arx5_description_isaac.urdf"
+            self.cfg.config["urdf"] = "assets/embodiments/franka-panda/panda.urdf"
         
         if not os.path.exists(self.cfg.config["checkpoint"]):
             self.cfg.config["checkpoint"] = "policy/SEM/pre_ckpt/groundingdino_swint_ogc_mmdet-822d7e9d-rename.pth"

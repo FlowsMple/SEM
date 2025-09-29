@@ -1,0 +1,4 @@
+workspace/
+robo_orchard_lab/projects/sem/robotwin/data/
+pre_ckpt/
+**/__pycache__

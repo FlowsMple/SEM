@@ -25,7 +25,7 @@ config = dict(
     min_depth=0.01,
     max_depth=1.2,
     num_depth=128,
-    batch_size=8, # TODO
+    batch_size=32, # TODO
     max_step=150000, # TODO
     step_log_freq=25,
     save_step_freq=4000, # TODO
@@ -33,11 +33,12 @@ config = dict(
     lr=1e-4,
     checkpoint="./pre_ckpt/groundingdino_swint_ogc_mmdet-822d7e9d-rename.pth",
     bert_checkpoint="./pre_ckpt/bert-base-uncased",
-    data_path="./data/lmdb_place_dual_shoes_2000", 
-    urdf="../../assets/embodiments/aloha-agilex/urdf/arx5_description_isaac.urdf",
-    task_names=["place_dual_shoes"],
-    scale_shift_version="single_task_blocks_stack_three",
+    data_path="./data/lmdb-place_shoe-demo_clean_eval_ori-50", 
+    urdf="../../assets/embodiments/franka-panda/panda.urdf",
+    task_names=["place_shoe"],
+    # scale_shift_version="single_task_blocks_stack_three",
     # scale_shift_version="default",
+    scale_shift_version="franka_shoe_place",
     multi_task=True,
 )
 
@@ -90,7 +91,7 @@ def build_model(config):
     state_loss_weights = [1, 1, 1, 1, 0.1, 0.1, 0.1, 0.1]
     state_dims = len(state_loss_weights)
     ee_state_loss_weights = np.array([[1, 2, 2, 2, 0.2, 0.2, 0.2, 0.2]])
-    joint_state_loss_weights = np.array([state_loss_weights] * 6)
+    joint_state_loss_weights = np.array([state_loss_weights] * 7)
     state_loss_weights = np.concatenate(
         [
             joint_state_loss_weights,
@@ -428,9 +429,9 @@ def build_transforms(config):
         pred_steps=config["pred_steps"],
     )
     resize = Resize(
-        dst_wh=(320, 256),  # 恢复到原始分辨率
+        dst_wh=(320, 256),  # 鎭㈠鍒板師濮嬪垎杈ㄧ巼
         dst_intrinsic=[
-            [358.6422, 0.0000, 160.0000, 0.0000],  # 恢复原始内参
+            [358.6422, 0.0000, 160.0000, 0.0000],  # 鎭㈠鍘熷鍐呭弬
             [0.0000, 382.5517, 128.0000, 0.0000],
             [0.0000, 0.0000, 1.0000, 0.0000],
             [0.0000, 0.0000, 0.0000, 1.0000],
@@ -447,7 +448,7 @@ def build_transforms(config):
             embodiedment_mat=torch.float32,
         )
     )
-
+    # TODO
     if config["scale_shift_version"] == "default":
         scale_shift_list = [
             [1.12735104, -0.11648428],
@@ -482,6 +483,25 @@ def build_transforms(config):
             [0.90747011, 0.05119371],
             [0.425, 0.575],
         ]
+    elif config["scale_shift_version"] == "franka_shoe_place":
+        scale_shift_list = [
+            [1.6515611602449234, 0.7928919059655887], 
+            [2.0699146081768993, -1.4038403287540233], 
+            [1.4980951925130672, 0.052365775899202716], 
+            [1.0973687885438712, 1.8729047194361021], 
+            [1.5204197344805133, 0.031793373476779165], 
+            [1.399188386110309, -3.115842333172681], 
+            [0.5297758486835412, -0.22610196031276233], 
+            [2.0, -1.0], 
+            [1.6295578187633926, -0.7226342200696445], 
+            [2.0649949627393798, -1.4028805059560236], 
+            [1.3345255906921836, -0.23229279672896294], 
+            [1.0952517625104072, 1.867362358339084], 
+            [1.1252618948450026, 0.09821987295442336], 
+            [1.487418060960925, -3.3753781000480343], 
+            [0.3458422859095397, 3.792940414390284e-06], 
+            [2.0, -1.0]
+        ]
     else:
         raise NotImplementedError
 
@@ -497,7 +517,9 @@ def build_transforms(config):
             [-0.02, 0.02],
             [-0.02, 0.02],
             [-0.02, 0.02],
+            [-0.02, 0.02],
             [-0.0, 0.0],
+            [-0.02, 0.02],
             [-0.02, 0.02],
             [-0.02, 0.02],
             [-0.02, 0.02],
